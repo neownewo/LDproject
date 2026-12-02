@@ -35,6 +35,7 @@
           <button :class="{ active: activeSection === 'luck' }" @click="switchSection('luck')">歐氣文案管理</button>
           <button :class="{ active: activeSection === 'sunteam' }" @click="switchSection('sunteam')">男主日卡套裝</button>
           <button :class="{ active: activeSection === 'guides' }" @click="switchSection('guides')">遊戲攻略</button>
+          <button :class="{ active: activeSection === 'events' }" @click="switchSection('events')">應援活動</button>
         </nav>
 
         <template v-if="activeSection === 'gacha'">
@@ -343,6 +344,7 @@
           </section>
         </template>
 
+        <EventEditor v-if="activeSection === 'events'" />
         <ContentEditor v-if="['sunteam','guides'].includes(activeSection)" :key="activeSection" :kind="activeSection" />
         <p v-if="toast" class="toast">{{ toast }}</p>
       </template>
@@ -352,6 +354,7 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
+import EventEditor from '../../components/neiwneiw/EventEditor.vue'
 import ContentEditor from '../../components/neiwneiw/ContentEditor.vue'
 import GachaEditor from '../../components/neiwneiw/GachaEditor.vue'
 import { POOL_TYPE_LABELS } from '../../constants/gacha'

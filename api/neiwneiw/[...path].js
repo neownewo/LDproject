@@ -399,7 +399,7 @@ export default async function handler(req, res) {
   const parts = routeParts(req)
   const [resource, id] = parts
 
-  if (parts.length === 1 && ['sunteam','guides'].includes(resource)) return handleContentAdmin(req,res,resource)
+  if (parts.length === 1 && ['sunteam','guides','events'].includes(resource)) return handleContentAdmin(req,res,resource)
   if (parts.length === 1 && resource === 'login') return handleLogin(req, res)
   if (parts.length === 1 && resource === 'logout') return handleLogout(req, res)
   if (parts.length === 1 && resource === 'session') return handleSession(req, res)

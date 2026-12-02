@@ -44,6 +44,7 @@
           loading="lazy"
           @load="handleIframeLoad"
         ></iframe>
+        <p v-if="embedType === 'threads'" class="threads-help">若貼文無法顯示或需要登入，請使用上方「另開文章」。</p>
       </div>
 
       <div v-else-if="embedUrl && showEmbedFallback" class="embed-fallback-card">
@@ -51,7 +52,7 @@
       </div>
 
       <div v-else class="empty-state">
-        找不到文章連結，請回到攻略列表重新進入。
+        此文章無法站內預覽，請點上方「另開文章」閱讀。
       </div>
     </section>
   </AppLayout>
@@ -78,7 +79,8 @@ const articleUrl = computed(() => {
     route.query.url ||
     ''
 
-  return typeof url === 'string' ? url.trim() : ''
+  const raw = typeof url === 'string' ? extractUrlFromInput(url) : ''
+  try { const u = new URL(raw); return ['https:','http:'].includes(u.protocol) ? u.href : '' } catch { return '' }
 })
 
 const articleTitle = computed(() => {
@@ -186,13 +188,18 @@ function buildEmbedData(rawValue) {
   const url = extractUrlFromInput(rawValue)
   if (!url) return { type: '', url: '' }
 
-  if (isGoogleSlidesUrl(url)) {
+  const parsed = new URL(url)
+  if (['threads.net','www.threads.net','threads.com','www.threads.com'].includes(parsed.hostname) && /^\/@[^/]+\/post\/[\w-]+\/?$/.test(parsed.pathname)) {
+    return {type:'threads',url:`https://www.threads.com${parsed.pathname.replace(/\/$/,'')}/embed`}
+  }
+  if (parsed.hostname === 'docs.google.com' && parsed.pathname.startsWith('/presentation/')) {
     return {
       type: 'slides',
       url: buildGoogleSlidesEmbedUrl(url)
     }
   }
 
+  if (!(parsed.hostname === 'notion.so' || parsed.hostname.endsWith('.notion.so') || parsed.hostname === 'notion.site' || parsed.hostname.endsWith('.notion.site'))) return {type:'',url:''}
   return {
     type: 'notion',
     url: buildNotionEmbedUrl(url)
@@ -415,6 +422,9 @@ function goBack() {
   background: #fff;
 }
 
+.threads-frame-card { max-width: 550px; width: 100%; margin-inline: auto; }
+.threads-frame { height: 75vh; min-height: 420px; border-radius: 12px; }
+.threads-help { padding: 10px; font-size: 13px; overflow-wrap: anywhere; }
 .slides-frame {
   aspect-ratio: 16 / 9;
   min-height: auto;

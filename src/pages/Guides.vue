@@ -6,17 +6,10 @@
       <div class="hero-title-row">
         <h1>攻略整理</h1>
 
-        <a
-          class="submit-button"
-          :href="GOOGLE_FORM_URL"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          投稿攻略文章（人工審核）
-        </a>
+        <button type="button" class="submit-button" @click="showSubmission = true">投稿攻略文章</button>
       </div>
 
-      <p class="guide-desc">整理新手入門、養成方向、重點與常用資料。投稿後由管理員審核並手動刊登。</p>
+      <p class="guide-desc">整理新手入門、養成方向、重點與常用資料。投稿後立即公開，請確認內容正確。</p>
     </section>
     <section id="guide-filter" class="guide-search-panel">
       <label class="search-box">
@@ -95,14 +88,16 @@
         目前沒有符合條件的攻略，可以換個關鍵字試試。
       </div>
     </section>
+  <SubmissionDialog v-if="showSubmission" kind="guides" @close="showSubmission = false" @submitted="loadContent" />
   </AppLayout>
 </template>
 
 <script setup>
 import '../styles/common.css'
-import { SITE } from '../site.config'
 import { computed, ref, onMounted } from 'vue'
 import AppLayout from './AppLayout.vue'
+import SubmissionDialog from '../components/SubmissionDialog.vue'
+const showSubmission = ref(false)
 import { fetchContent } from '../services/contentService'
 
 const sectionOrder = [
@@ -138,7 +133,6 @@ const errorMessage = ref('')
 
 // 攻略投稿 Google 表單連結
 // 兩種名稱都支援：guideForm / guideSubmit，避免 config 命名不同造成讀不到
-const GOOGLE_FORM_URL = SITE.forms?.guideForm || SITE.forms?.guideSubmit || ''
 
 // Google Sheet：遊戲攻略投稿表單
 // 新欄位對應：
@@ -197,7 +191,8 @@ const guideSections = computed(() => {
     }))
 })
 
-onMounted(async () => {
+onMounted(loadContent)
+async function loadContent() {
   try {
     loading.value = true
     errorMessage.value = ''
@@ -222,7 +217,7 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
-})
+}
 
 function normalizeGuide(item, index = 0) {
   const category = getField(item, [

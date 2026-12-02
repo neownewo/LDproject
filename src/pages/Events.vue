@@ -6,14 +6,7 @@
       <div class="hero-title-row">
         <h1>應援活動資訊</h1>
 
-        <a
-          class="submit-button"
-          :href="GOOGLE_FORM_URL"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          點此投稿應援活動資訊
-        </a>
+        <button type="button" class="submit-button" @click="showSubmission = true">點此投稿應援活動資訊</button>
       </div>
 
       <p class="events-desc">
@@ -151,15 +144,17 @@
         referrerpolicy="no-referrer-when-downgrade"
       ></iframe>
     </section>-->
+  <SubmissionDialog v-if="showSubmission" kind="events" @close="showSubmission = false" @submitted="loadContent" />
   </AppLayout>
 </template>
 
 <script setup>
 import '../styles/common.css'
-import { SITE } from '../site.config'
 import { computed, onMounted, ref } from 'vue'
 import AppLayout from './AppLayout.vue'
-import { fetchSheetRows } from '../services/sheetService'
+import SubmissionDialog from '../components/SubmissionDialog.vue'
+const showSubmission = ref(false)
+import { fetchContent } from '../services/contentService'
 
 const keyword = ref('')
 const selectedCharacter = ref('全部')
@@ -170,11 +165,9 @@ const loading = ref(true)
 const errorMessage = ref('')
 
 // Google Form：請改成你的活動投稿表單連結
-const GOOGLE_FORM_URL =  SITE.forms.eventForm
 
 // Google Sheet：請改成你的 opensheet API URL
 // 格式：https://opensheet.elk.sh/你的SheetID/應援活動回覆
-const SHEET_API_URL = SITE.sheets.events
 
 const characterOptions = computed(() => getUniqueOptions('character'))
 const areaOptions = computed(() => getUniqueOptions('area'))
@@ -207,14 +200,14 @@ const filteredEvents = computed(() => {
   })
 })
 
-onMounted(async () => {
+onMounted(loadContent)
+async function loadContent() {
   try {
     loading.value = true
     errorMessage.value = ''
 
-    const data = await fetchSheetRows(SHEET_API_URL)
+    const data = await fetchContent('events')
     events.value = data
-      .filter((item) => normalizeStatus(getField(item, ['status', '審核狀態'])) === 'approved')
       .map(normalizeEvent)
       .filter((item) => item.title || item.address)
       .filter((item) => !isEventExpired(item.endDate))
@@ -225,7 +218,7 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
-})
+}
 
 function normalizeEvent(item, index) {
   const title = getField(item, ['應援活動名稱', 'title', '活動名稱', 'name'])
@@ -241,7 +234,7 @@ function normalizeEvent(item, index) {
   const image = normalizeUrl(getField(item, ['活動主視覺圖片 (圖片的URL網址)', 'image', '圖片', '圖片網址']))
 
   return {
-    id: `${title || 'event'}-${index}`,
+    id: item.id || `${title || 'event'}-${index}`,
     title: title || '未命名活動',
     character,
     startDate,
