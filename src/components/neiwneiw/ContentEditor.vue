@@ -2,10 +2,14 @@
 <section class="content-admin">
   <header><h2>{{ kind==='sunteam'?'男主日卡套裝管理':'遊戲攻略管理' }}</h2><button @click="load" :disabled="busy">重新整理</button></header>
   <p v-if="error" role="alert" class="error">{{ error }}</p><p v-if="notice" role="status">{{ notice }}</p>
+  <div v-if="kind==='sunteam'" class="editor">
+    <h3>男主顯示及英文名稱設定</h3><p>設定套用至同一男主的所有日卡，不變更單筆公開狀態。</p>
+    <div v-for="group in groups" :key="group.title" class="entry"><div><strong>{{group.title}}</strong><label>英文名稱<input v-model.trim="group.level" :disabled="busy" /></label><label class="check"><input type="checkbox" v-model="group.character_visible" :disabled="busy" /> 顯示男主</label></div><button :disabled="busy" @click="saveGroup(group)">儲存角色設定</button></div>
+  </div>
   <form @submit.prevent="save" class="editor">
     <h3>{{ form.id?'編輯資料':'新增資料' }}</h3>
     <fieldset :disabled="busy">
-      <label>分類<select v-model="form.level" required><option v-for="[v,n] in options" :key="v" :value="v">{{ n }}</option></select></label>
+      <label v-if="kind==='sunteam'">男主英文名稱<input v-model.trim="form.level" required /></label><label v-else>分類<select v-model="form.level" required><option v-for="[v,n] in options" :key="v" :value="v">{{ n }}</option></select></label>
       <label>{{ kind==='sunteam'?'男主名稱':'攻略標題' }}<input v-model="form.title" required /></label>
       <label v-if="kind==='guides'">攻略類別<input v-model="form.category" required /></label>
       <label>{{ kind==='sunteam'?'日卡名稱':'簡介' }}<textarea v-model="form.summary" /></label>
@@ -19,7 +23,7 @@
       <label>文章連結<input v-model="form.link" /></label>
       <label>站內路由<input v-model="form.route" /></label>
       <label>排序<input type="number" min="0" step="1" v-model.number="form.sort_order" required /></label>
-      <label class="check"><input type="checkbox" v-model="form.is_published" /> 公開發布</label>
+      <label class="check"><input type="checkbox" v-model="form.is_published" /> 單筆公開發布</label>
       <div class="actions"><button type="submit">{{ form.id?'儲存修改':'新增' }}</button><button type="button" @click="reset">取消／清空</button></div>
     </fieldset>
   </form>
@@ -37,15 +41,17 @@ import { ref, computed, onMounted } from 'vue'
 import { adminContent, uploadAdminImage } from '../../services/adminService'
 import { compressImage, blobToDataUrl } from '../../utils/imageCompression'
 const props=defineProps({kind:{type:String,required:true}})
-const options=computed(()=>props.kind==='sunteam'?[['Xavier','沈星回'],['Zayne','黎深'],['Rafayel','祁煜'],['Sylus','秦徹'],['Caleb','夏以晝'],['Valko','敖尹']]:[['beginner','新手'],['intermediate','中級'],['advanced','高級'],['leisure','休閒']])
+const options=computed(()=>[['beginner','新手'],['intermediate','中級'],['advanced','高級'],['leisure','休閒']])
 const rows=ref([]), busy=ref(false), error=ref(''), notice=ref(''), search=ref('')
-const blank=()=>({level:options.value[0][0],title:'',category:'',date:'',summary:'',tags:'',image:'',link:'',route:'',writer:'',description:'',sort_order:Math.max(0,...rows.value.map(r=>r.sort_order))+1,is_published:false})
+const groups=ref([])
+const blank=()=>({level:props.kind==='sunteam'?'':options.value[0][0],title:'',category:'',date:'',summary:'',tags:'',image:'',link:'',route:'',writer:'',description:'',sort_order:Math.max(0,...rows.value.map(r=>r.sort_order))+1,is_published:false})
 const form=ref(blank())
 const filtered=computed(()=>rows.value.filter(r=>[r.level,r.title,r.summary,r.category,r.tags].join(' ').toLowerCase().includes(search.value.toLowerCase())))
 function reset(){form.value=blank()}
 function edit(row){form.value={...row};notice.value='';error.value=''}
 async function run(fn){if(busy.value)return;busy.value=true;error.value='';notice.value='';try{await fn()}catch(e){error.value=e.message}finally{busy.value=false}}
-async function reload(){rows.value=await adminContent(props.kind);if(!form.value.id && !form.value.title) form.value.sort_order=Math.max(0,...rows.value.map(r=>r.sort_order))+1}
+async function reload(){rows.value=await adminContent(props.kind);if(props.kind==='sunteam'){groups.value=[...new Map(rows.value.map(r=>[r.title,{title:r.title,level:r.level,character_visible:r.character_visible!==false}])).values()]}if(!form.value.id && !form.value.title) form.value.sort_order=Math.max(0,...rows.value.map(r=>r.sort_order))+1}
+function saveGroup(group){return run(async()=>{await adminContent('sunteam','PATCH',{...group,characterSettings:true});await reload();reset();notice.value='角色設定已儲存'})}
 function load(){return run(reload)}
 function save(){return run(async()=>{const id=form.value.id;await adminContent(props.kind,id?'PATCH':'POST',form.value,id);notice.value='儲存成功';await reload();reset()})}
 function remove(row){if(!window.confirm('確定刪除這筆資料？'))return;return run(async()=>{await adminContent(props.kind,'DELETE',null,row.id);if(form.value.id===row.id)reset();notice.value='刪除成功';await reload()})}

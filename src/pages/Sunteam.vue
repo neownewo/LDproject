@@ -127,7 +127,7 @@ const sunteamSections = computed(() => {
         id: `sunteam-${slugify(level)}`,
         level,
         title: getGroupTitle(level, sunteam),
-        description: getGroupDescription(level),
+        description: getGroupDescription(level, sunteam),
         items: [],
       })
     }
@@ -192,21 +192,11 @@ function parseTags(value) {
 }
 
 function getGroupTitle(level, firstItem) {
-  const nameMap = {
-    Xavier: '沈星回',
-    Zayne: '黎深',
-    Rafayel: '祁煜',
-    Sylus: '秦徹',
-    Caleb: '夏以晝',
-    Valko:'敖尹'
-  }
-
-  return nameMap[level] || firstItem?.title || level || '其他'
+  return firstItem?.title || level || '其他'
 }
 
-function getGroupDescription(level) {
-  const name = getGroupTitle(level)
-  return `${name}日卡套裝整理。`
+function getGroupDescription(level, firstItem) {
+  return `${getGroupTitle(level, firstItem)}日卡套裝整理。`
 }
 
 
