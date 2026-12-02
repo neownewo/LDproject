@@ -1,10 +1,13 @@
 import { onlyMethods } from '../lib/api/http.js'
-import { listGachaPools } from '../lib/api/supabase.js'
+import { dbRequest, listGachaPools } from '../lib/api/supabase.js'
 
 export default async function handler(req, res) {
   if (!onlyMethods(req, res, ['GET'])) return
   try {
-    const rows = await listGachaPools({ publishedOnly: true })
+    const content = req.query?.content
+    const table = content === 'sunteam' ? 'sunteam_entries' : content === 'guides' ? 'guide_entries' : null
+    if (content && !table) return res.status(400).json({error:'INVALID_CONTENT'})
+    const rows = table ? await dbRequest(`${table}?select=id,level,category,date,title,summary,tags,image,link,route,writer,description,sort_order&is_published=eq.true&order=sort_order.asc,id.asc`) : await listGachaPools({ publishedOnly: true })
     res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=300')
     return res.status(200).json(rows || [])
   } catch (error) {

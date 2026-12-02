@@ -87,10 +87,9 @@
 
 <script setup>
 import '../styles/common.css'
-import { SITE } from '../site.config'
 import { computed, ref, onMounted } from 'vue'
 import AppLayout from './AppLayout.vue'
-import { fetchSheetRows } from '../services/sheetService'
+import { fetchContent } from '../services/contentService'
 
 const keyword = ref('')
 const sunteams = ref([])
@@ -99,7 +98,7 @@ const errorMessage = ref('')
 
 // Google Sheet：男主日卡套裝
 // 欄位：level / title / summary / tags / image / link / route
-const SHEET_API_URL =  SITE.sheets.sunteam
+
 
 const sunteamSections = computed(() => {
   const text = keyword.value.toLowerCase()
@@ -147,7 +146,7 @@ onMounted(async () => {
     loading.value = true
     errorMessage.value = ''
 
-    const data = await fetchSheetRows(SHEET_API_URL)
+    const data = await fetchContent('sunteam')
     sunteams.value = data
       .filter((item) => item.level || item.title || item.summary)
       .map((item, index) => normalizeSunteam(item, index))

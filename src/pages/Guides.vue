@@ -12,11 +12,11 @@
           target="_blank"
           rel="noopener noreferrer"
         >
-          點此投稿攻略文章
+          投稿攻略文章（人工審核）
         </a>
       </div>
 
-      <p class="guide-desc">整理新手入門、養成方向、重點與常用資料。</p>
+      <p class="guide-desc">整理新手入門、養成方向、重點與常用資料。投稿後由管理員審核並手動刊登。</p>
     </section>
     <section id="guide-filter" class="guide-search-panel">
       <label class="search-box">
@@ -103,7 +103,7 @@ import '../styles/common.css'
 import { SITE } from '../site.config'
 import { computed, ref, onMounted } from 'vue'
 import AppLayout from './AppLayout.vue'
-import { fetchSheetRows } from '../services/sheetService'
+import { fetchContent } from '../services/contentService'
 
 const sectionOrder = [
   '新手獵人必看',
@@ -114,6 +114,8 @@ const sectionOrder = [
 
 function normalizeSectionName(value) {
   const text = String(value || '').trim()
+  const levels = {beginner:'新手獵人必看', intermediate:'中級獵人必看', advanced:'高級獵人必看', leisure:'休閒獵人必看'}
+  if (levels[text]) return levels[text]
 
   if (text.includes('新手')) return '新手獵人必看'
   if (text.includes('中級')) return '中級獵人必看'
@@ -141,7 +143,7 @@ const GOOGLE_FORM_URL = SITE.forms?.guideForm || SITE.forms?.guideSubmit || ''
 // Google Sheet：遊戲攻略投稿表單
 // 新欄位對應：
 // 類別 / 攻略標題 / 作者名稱 / 文章上傳日 / 簡介 / 關鍵字 / 文章縮圖連結固定勾選即可 / 文章連結 / status
-const SHEET_API_URL = SITE.sheets.guides
+
 
 const guideSections = computed(() => {
   const text = keyword.value.toLowerCase()
@@ -200,7 +202,7 @@ onMounted(async () => {
     loading.value = true
     errorMessage.value = ''
 
-    const data = await fetchSheetRows(SHEET_API_URL)
+    const data = await fetchContent('guides')
 
     guides.value = data
       .filter((item) => {
@@ -289,8 +291,8 @@ function normalizeGuide(item, index = 0) {
 
   return {
     sheetOrder: index,
-    section: category,
-    level: category,
+    section: String(item.level || category),
+    level: String(item.level || category),
     category,
     date,
     title,
@@ -357,7 +359,7 @@ function parseTags(value) {
   // 關鍵字欄位統一使用英文逗號 , 分隔
   // 範例：抽卡,新手,五星推薦
   return String(value || '')
-    .split(',')
+    .split(/[、，,]/)
     .map((tag) => tag.trim())
     .filter(Boolean)
 }

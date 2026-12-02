@@ -72,3 +72,7 @@ export function fetchAdminLuckMessages() { return request('/api/neiwneiw/luck-me
 export function createAdminLuckMessage(payload) { return request('/api/neiwneiw/luck-messages', { method: 'POST', body: JSON.stringify(payload) }) }
 export function updateAdminLuckMessage(id, payload) { return request(`/api/neiwneiw/luck-messages?id=${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(payload) }) }
 export function deleteAdminLuckMessage(id) { return request(`/api/neiwneiw/luck-messages?id=${encodeURIComponent(id)}`, { method: 'DELETE', body: '{}' }) }
+
+export function adminContent(kind, method='GET', payload=null, id=null) {
+  return request(`/api/neiwneiw/${encodeURIComponent(kind)}${id ? '?id='+encodeURIComponent(id) : ''}`, {method,...(payload ? {body:JSON.stringify(payload)} : {})})
+}
