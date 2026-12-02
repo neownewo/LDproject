@@ -192,6 +192,10 @@ function buildEmbedData(rawValue) {
   if (['threads.net','www.threads.net','threads.com','www.threads.com'].includes(parsed.hostname) && /^\/@[^/]+\/post\/[\w-]+\/?$/.test(parsed.pathname)) {
     return {type:'threads',url:`https://www.threads.com${parsed.pathname.replace(/\/$/,'')}/embed`}
   }
+  if (parsed.hostname === 'drive.google.com') {
+    const id = parsed.pathname.match(/^\/file\/d\/([\w-]+)(?:\/|$)/)?.[1] || parsed.searchParams.get('id')
+    if (id && /^[\w-]+$/.test(id)) return {type:'pdf',url:`https://drive.google.com/file/d/${id}/preview`}
+  }
   if (parsed.hostname === 'docs.google.com' && parsed.pathname.startsWith('/presentation/')) {
     return {
       type: 'slides',
@@ -217,7 +221,7 @@ function getWriterThreadsUrl(writer) {
 
   const cleanWriter = value.replace('@', '').trim()
 
-  return `https://www.threads.net/@${cleanWriter}`
+  return /^[A-Za-z0-9_.]+$/.test(cleanWriter) ? `https://www.threads.com/@${cleanWriter}` : '#'
 }
 
 function extractUrlFromInput(value) {
@@ -422,6 +426,7 @@ function goBack() {
   background: #fff;
 }
 
+.pdf-frame { height: 75vh; height: 75dvh; min-height: 360px; }
 .threads-frame-card { max-width: 550px; width: 100%; margin-inline: auto; }
 .threads-frame { height: 75vh; min-height: 420px; border-radius: 12px; }
 .threads-help { padding: 10px; font-size: 13px; overflow-wrap: anywhere; }

@@ -50,7 +50,7 @@
             <div class="guide-meta">
               <span>{{ guide.category }}</span>
               <span v-if="guide.date">{{ guide.date }}</span>
-              <span v-if="guide.writer">✦ {{ guide.writer }}</span>
+              <a v-if="/^[A-Za-z0-9_.]+$/.test(guide.writer)" :href="`https://www.threads.com/@${guide.writer}`" target="_blank" rel="noopener noreferrer">✦ @{{ guide.writer }}</a><span v-else-if="guide.writer">✦ {{ guide.writer }}</span>
             </div>
 
             <h3>{{ guide.title }}</h3>
