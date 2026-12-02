@@ -31,6 +31,9 @@
         <div ref="threadsContainer" class="threads-container" :key="embedUrl"></div>
         <p class="threads-help">若貼文無法顯示或需要登入，請使用上方「另開文章」。</p>
       </div>
+      <div v-else-if="embedType === 'threads-share'" class="empty-state">
+        {{ resolvingThreads ? '正在解析 Threads 分享連結…' : '暫時無法解析 Threads 分享連結，請使用上方「另開文章」閱讀。' }}
+      </div>
       <div v-else-if="embedType === 'threads-link'" class="empty-state">
         此 Threads 連結不是完整貼文網址，請使用「另開文章」，或改填含 /post/ 的貼文網址。
       </div>
@@ -138,7 +141,28 @@ const writerThreadsUrl = computed(() => getWriterThreadsUrl(writer.value))
 // 支援 Google Sheet 直接填：
 // 1. Notion 一般網址 / Notion embed 網址
 // 2. Google Slides 一般分享網址 / 發佈到網路網址 / iframe embed 程式碼
-const embedData = computed(() => buildEmbedData(articleUrl.value))
+const resolvedThreads = ref('')
+const resolvingThreads = ref(false)
+let resolveVersion = 0
+let resolveController
+watch(articleUrl, async (url) => {
+  const version = ++resolveVersion
+  resolveController?.abort()
+  resolvedThreads.value = ''
+  resolvingThreads.value = false
+  if (buildEmbedData(url).type !== 'threads-share') return
+  resolvingThreads.value = true
+  const controller = new AbortController()
+  resolveController = controller
+  try {
+    const response = await fetch('/api/gacha?content=threads-resolve&url=' + encodeURIComponent(url), {signal:controller.signal})
+    if (!response.ok) return
+    const data = await response.json()
+    if (version === resolveVersion && buildEmbedData(data.url || '').type === 'threads') resolvedThreads.value = data.url
+  } catch { /* 保留原始連結 */ }
+  finally { if (version === resolveVersion) resolvingThreads.value = false }
+}, {immediate:true})
+const embedData = computed(() => buildEmbedData(resolvedThreads.value || articleUrl.value))
 const embedUrl = computed(() => embedData.value.url)
 const embedType = computed(() => embedData.value.type || 'notion')
 
@@ -215,6 +239,8 @@ watch([embedUrl, embedType], () => {
 
 onBeforeUnmount(() => {
   threadsRenderVersion++
+  resolveVersion++
+  resolveController?.abort()
   if (notionLoadTimer) {
     clearTimeout(notionLoadTimer)
   }
@@ -229,6 +255,7 @@ function buildEmbedData(rawValue) {
     const path = parsed.pathname.replace(/%40/ig, '@')
     const match = path.match(/^(?:\/[a-z]{2}(?:-[a-z]{2})?)?\/(@[A-Za-z0-9_.]+)\/post\/([A-Za-z0-9_-]+)(?:\/embed)?\/?$/i)
     if (match) return { type: 'threads', url: `https://www.threads.net/${match[1]}/post/${match[2]}` }
+    if (/^\/share\/[A-Za-z0-9_-]+\/?$/.test(path)) return {type:'threads-share',url:''}
     return { type: 'threads-link', url: '' }
   }
   if (parsed.hostname === 'drive.google.com') {
