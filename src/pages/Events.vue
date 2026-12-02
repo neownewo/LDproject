@@ -75,7 +75,8 @@
 
       <div v-if="filteredEvents.length" class="events-grid">
         <article v-for="event in filteredEvents" :key="event.id" class="events-card">
-          <div v-if="event.image" class="event-image-wrap">
+          <a v-if="isThreadsPost(event.image)" class="event-image-link" :href="event.image" target="_blank" rel="noopener noreferrer">查看 Threads 活動主視覺 ↗</a>
+          <div v-else-if="event.image" class="event-image-wrap">
             <img class="event-image" :src="event.image" :alt="event.title" loading="lazy" />
           </div>
 
@@ -218,6 +219,10 @@ async function loadContent() {
   } finally {
     loading.value = false
   }
+}
+
+function isThreadsPost(value) {
+  try { const u = new URL(value); return u.protocol === 'https:' && ['threads.net','www.threads.net','threads.com','www.threads.com'].includes(u.hostname) && /^\/@[A-Za-z0-9_.]+\/post\/[A-Za-z0-9_-]+\/?$/.test(u.pathname) } catch { return false }
 }
 
 function normalizeEvent(item, index) {
@@ -507,6 +512,8 @@ function formatDate(value) {
   box-shadow: 0 12px 26px rgba(31, 41, 55, 0.07);
   scroll-snap-align: start;
 }
+
+.event-image-link { display:block; padding:14px; margin-bottom:14px; border-radius:12px; background:#f3f1fa; color:#5149a3; text-align:center; overflow-wrap:anywhere; }
 
 .event-image-wrap {
   overflow: hidden;
