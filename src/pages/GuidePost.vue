@@ -27,8 +27,15 @@
         </div>
       </div>
 
+      <div v-if="embedType === 'threads'" class="embed-frame-card threads-frame-card">
+        <div ref="threadsContainer" class="threads-container" :key="embedUrl"></div>
+        <p class="threads-help">若貼文無法顯示或需要登入，請使用上方「另開文章」。</p>
+      </div>
+      <div v-else-if="embedType === 'threads-link'" class="empty-state">
+        此 Threads 連結不是完整貼文網址，請使用「另開文章」，或改填含 /post/ 的貼文網址。
+      </div>
       <div
-        v-if="embedUrl && shouldShowIframe"
+        v-else-if="embedUrl && shouldShowIframe"
         class="embed-frame-card"
         :class="`${embedType}-frame-card`"
       >
@@ -60,7 +67,7 @@
 
 <script setup>
 import '../styles/common.css'
-import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppLayout from './AppLayout.vue'
 
@@ -135,6 +142,32 @@ const embedData = computed(() => buildEmbedData(articleUrl.value))
 const embedUrl = computed(() => embedData.value.url)
 const embedType = computed(() => embedData.value.type || 'notion')
 
+const threadsContainer = ref(null)
+let threadsRenderVersion = 0
+async function renderThreads() {
+  const version = ++threadsRenderVersion
+  await nextTick()
+  if (version !== threadsRenderVersion || embedType.value !== 'threads' || !threadsContainer.value) return
+  const container = threadsContainer.value
+  container.replaceChildren()
+  const quote = document.createElement('blockquote')
+  quote.className = 'text-post-media'
+  quote.setAttribute('data-text-post-permalink', embedUrl.value)
+  quote.setAttribute('data-text-post-version', '0')
+  quote.style.cssText = 'width:100%;max-width:550px;min-width:0;margin:0 auto;padding:0;box-sizing:border-box;'
+  const link = document.createElement('a')
+  link.href = embedUrl.value
+  link.target = '_blank'
+  link.rel = 'noopener noreferrer'
+  link.textContent = '在 Threads 查看原始貼文'
+  quote.appendChild(link)
+  container.appendChild(quote)
+  const script = document.createElement('script')
+  script.async = true
+  script.src = 'https://www.threads.net/embed.js'
+  container.appendChild(script)
+}
+
 const iframeLoaded = ref(false)
 const iframeFailed = ref(false)
 let notionLoadTimer = null
@@ -172,13 +205,16 @@ function startNotionLoadTimer() {
 
 onMounted(() => {
   startNotionLoadTimer()
+  renderThreads()
 })
 
 watch([embedUrl, embedType], () => {
   startNotionLoadTimer()
+  renderThreads()
 })
 
 onBeforeUnmount(() => {
+  threadsRenderVersion++
   if (notionLoadTimer) {
     clearTimeout(notionLoadTimer)
   }
@@ -189,8 +225,11 @@ function buildEmbedData(rawValue) {
   if (!url) return { type: '', url: '' }
 
   const parsed = new URL(url)
-  if (['threads.net','www.threads.net','threads.com','www.threads.com'].includes(parsed.hostname) && /^\/@[^/]+\/post\/[\w-]+\/?$/.test(parsed.pathname)) {
-    return {type:'threads',url:`https://www.threads.com${parsed.pathname.replace(/\/$/,'')}/embed`}
+  if (['threads.net','www.threads.net','threads.com','www.threads.com','m.threads.net','m.threads.com'].includes(parsed.hostname)) {
+    const path = parsed.pathname.replace(/%40/ig, '@')
+    const match = path.match(/^(?:\/[a-z]{2}(?:-[a-z]{2})?)?\/(@[A-Za-z0-9_.]+)\/post\/([A-Za-z0-9_-]+)(?:\/embed)?\/?$/i)
+    if (match) return { type: 'threads', url: `https://www.threads.net/${match[1]}/post/${match[2]}` }
+    return { type: 'threads-link', url: '' }
   }
   if (parsed.hostname === 'drive.google.com') {
     const id = parsed.pathname.match(/^\/file\/d\/([\w-]+)(?:\/|$)/)?.[1] || parsed.searchParams.get('id')
@@ -339,6 +378,8 @@ function goBack() {
 
 <style scoped>
 .post-shell {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 18px;
 }
@@ -427,7 +468,9 @@ function goBack() {
 }
 
 .pdf-frame { height: 75vh; height: 75dvh; min-height: 360px; }
-.threads-frame-card { max-width: 550px; width: 100%; margin-inline: auto; }
+.threads-frame-card { max-width: 550px; width: 100%; min-width: 0; box-sizing: border-box; margin-inline: auto; }
+.threads-container { width: 100%; min-width: 0; overflow-x: auto; }
+.threads-container :deep(iframe) { max-width: 100% !important; min-width: 0 !important; }
 .threads-frame { height: 75vh; min-height: 420px; border-radius: 12px; }
 .threads-help { padding: 10px; font-size: 13px; overflow-wrap: anywhere; }
 .slides-frame {
