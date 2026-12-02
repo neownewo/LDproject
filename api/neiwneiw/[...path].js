@@ -47,7 +47,7 @@ function cleanCreatePayload(body) {
     is_rerun: Boolean(body.is_rerun),
     note: String(body.note || '').trim(),
     image_urls: Array.isArray(body.image_urls) ? body.image_urls.filter(Boolean) : [],
-    image_paths: Array.isArray(body.image_paths) ? body.image_paths.filter(Boolean) : [],
+    image_paths: Array.isArray(body.image_paths) ? body.image_paths.map((path) => String(path || '')) : [],
     is_published: Boolean(body.is_published),
     sort_order: Number.isFinite(Number(body.sort_order)) ? Number(body.sort_order) : 0,
   }
@@ -64,7 +64,7 @@ function cleanUpdatePayload(body) {
   }
   if ('characters' in body) payload.characters = Array.isArray(body.characters) ? body.characters.map(String).map((v) => v.trim()).filter(Boolean) : []
   if ('image_urls' in body) payload.image_urls = Array.isArray(body.image_urls) ? body.image_urls.filter(Boolean) : []
-  if ('image_paths' in body) payload.image_paths = Array.isArray(body.image_paths) ? body.image_paths.filter(Boolean) : []
+  if ('image_paths' in body) payload.image_paths = Array.isArray(body.image_paths) ? body.image_paths.map((path) => String(path || '')) : []
   if ('is_rerun' in body) payload.is_rerun = Boolean(body.is_rerun)
   if ('is_published' in body) payload.is_published = Boolean(body.is_published)
   if ('sort_order' in body) payload.sort_order = Number(body.sort_order) || 0

@@ -127,7 +127,7 @@ function assignModel(value) {
   Object.assign(model, emptyModel(), value || {})
   model.characters = [...(value?.characters || [])]
   model.image_urls = [...(value?.image_urls || [])]
-  model.image_paths = [...(value?.image_paths || [])]
+  model.image_paths = model.image_urls.map((url, index) => (url.startsWith('/image/gacha/') ? '' : (value?.image_paths?.[index] || '')))
 }
 
 watch(() => props.value, assignModel, { immediate: true, deep: true })

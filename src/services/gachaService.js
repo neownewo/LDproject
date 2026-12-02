@@ -1,7 +1,5 @@
-import { SITE } from '../site.config'
 import { POOL_TYPE_LABELS } from '../constants/gacha'
 import { normalizeDate } from '../utils/gachaDate'
-import { fetchSheetRows } from './sheetService'
 
 function readField(item, keys) {
   for (const key of keys) {
@@ -73,14 +71,6 @@ export function normalizeSupabasePool(item) {
   }
 }
 
-async function fetchLegacyPools() {
-  const rows = await fetchSheetRows(SITE.sheets.gacha)
-  return rows
-    .filter((item) => item['卡池名稱'] || item.name)
-    .map(normalizeLegacyPool)
-    .filter((pool) => pool.name && pool.startDate)
-}
-
 async function fetchManagedPools() {
   const response = await fetch('/api/gacha')
   if (!response.ok) throw new Error(`Managed gacha API failed: ${response.status}`)
@@ -91,20 +81,5 @@ async function fetchManagedPools() {
 }
 
 export async function fetchGachaPools() {
-  const [legacyResult, managedResult] = await Promise.allSettled([
-    fetchLegacyPools(),
-    fetchManagedPools(),
-  ])
-
-  const legacyPools = legacyResult.status === 'fulfilled' ? legacyResult.value : []
-  const managedPools = managedResult.status === 'fulfilled' ? managedResult.value : []
-
-  if (legacyResult.status === 'rejected') console.warn('Legacy gacha source failed:', legacyResult.reason)
-  if (managedResult.status === 'rejected') console.warn('Managed gacha source failed:', managedResult.reason)
-
-  if (!legacyPools.length && !managedPools.length && legacyResult.status === 'rejected' && managedResult.status === 'rejected') {
-    throw new Error('所有卡池資料來源都讀取失敗')
-  }
-
-  return [...legacyPools, ...managedPools]
+  return fetchManagedPools()
 }
